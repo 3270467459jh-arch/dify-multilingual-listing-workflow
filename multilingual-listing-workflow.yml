@@ -1,0 +1,477 @@
+app:
+  description: "输入产品信息，一键生成Amazon/Shopify多语言Listing文案（英/日/德/法/西），支持SEO关键词优化"
+  icon: "\U0001F30D"
+  icon_background: "#E8F5E9"
+  mode: workflow
+  name: "跨境电商多语言Listing生成器"
+  use_icon_as_answer_icon: true
+kind: app
+version: 0.1.3
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      allowed_file_extensions: []
+      allowed_file_types: []
+      allowed_file_upload_methods:
+        - local_file
+      enabled: false
+      max_file_size_mb: 15
+      number_limits: 1
+    opening_statement: "你好！我是跨境电商多语言Listing生成器。\n\n请输入以下产品信息，我将为你生成5种语言的专业Listing文案：\n\n1. 产品名称\n2. 产品品类\n3. 核心卖点（3-5个）\n4. 目标平台（Amazon/Shopify）\n5. 价格区间\n\n示例输入：\n产品：无线蓝牙耳机\n品类：消费电子\n卖点：主动降噪45dB、续航36小时、IPX5防水、蓝牙5.3\n平台：Amazon\n价格：$49.99"
+    suggested_questions:
+      - "帮我生成一款瑜伽垫的多语言Listing"
+      - "我有一款便携榨汁机，需要Amazon五点描述"
+      - "帮我优化这个产品标题的SEO关键词"
+  graph:
+    edges:
+      - data:
+          sourceType: start
+          targetType: llm
+        id: start-to-keywords
+        source: start
+        target: keywords_research
+        type: custom
+      - data:
+          sourceType: llm
+          targetType: llm
+        id: keywords-to-english
+        source: keywords_research
+        target: english_listing
+        type: custom
+      - data:
+          sourceType: llm
+          targetType: llm
+        id: english-to-japanese
+        source: english_listing
+        target: japanese_listing
+        type: custom
+      - data:
+          sourceType: llm
+          targetType: llm
+        id: english-to-german
+        source: english_listing
+        target: german_listing
+        type: custom
+      - data:
+          sourceType: llm
+          targetType: llm
+        id: english-to-french
+        source: english_listing
+        target: french_listing
+        type: custom
+      - data:
+          sourceType: llm
+          targetType: llm
+        id: english-to-spanish
+        source: english_listing
+        target: spanish_listing
+        type: custom
+      - data:
+          sourceType: llm
+          targetType: template-transform
+        id: japanese-to-output
+        source: japanese_listing
+        target: final_output
+        type: custom
+      - data:
+          sourceType: llm
+          targetType: template-transform
+        id: german-to-output
+        source: german_listing
+        target: final_output
+        type: custom
+      - data:
+          sourceType: llm
+          targetType: template-transform
+        id: french-to-output
+        source: french_listing
+        target: final_output
+        type: custom
+      - data:
+          sourceType: llm
+          targetType: template-transform
+        id: spanish-to-output
+        source: spanish_listing
+        target: final_output
+        type: custom
+      - data:
+          sourceType: template-transform
+          targetType: end
+        id: output-to-end
+        source: final_output
+        target: end
+        type: custom
+    nodes:
+      - data:
+          title: 开始
+          type: start
+          variables:
+            - label: 产品名称
+              max_length: 100
+              options: []
+              required: true
+              type: text-input
+              variable: product_name
+            - label: 产品品类
+              max_length: 50
+              options: []
+              required: true
+              type: text-input
+              variable: category
+            - label: 核心卖点（用逗号分隔）
+              max_length: 500
+              options: []
+              required: true
+              type: paragraph
+              variable: selling_points
+            - label: 目标平台
+              options:
+                - Amazon
+                - Shopify
+                - 两者都要
+              required: true
+              type: select
+              variable: platform
+            - label: 价格区间
+              max_length: 50
+              options: []
+              required: false
+              type: text-input
+              variable: price
+        id: start
+        position:
+          x: 0
+          y: 0
+        type: start
+      - data:
+          context:
+            enabled: false
+          model:
+            completion_params:
+              temperature: 0.7
+            mode: chat
+            name: claude-sonnet-4-20250514
+            provider: anthropic
+          prompt_template:
+            - role: system
+              text: |
+                你是一位跨境电商SEO关键词研究专家，精通各国电商平台的搜索算法和买家搜索习惯。
+
+                根据用户提供的产品信息，为以下5个市场分别生成SEO关键词：
+                - 英语（美国/英国）
+                - 日语（日本）
+                - 德语（德国）
+                - 法语（法国）
+                - 西班牙语（西班牙/墨西哥）
+
+                每个语言输出：
+                1. 主关键词（1-2个，搜索量最高）
+                2. 长尾关键词（3-5个，转化率高）
+                3. 属性词（材质/功能/场景相关）
+
+                注意：
+                - 不是直译，是基于各市场实际搜索习惯
+                - 日本市场注重品质和细节描述词
+                - 德国市场注重技术参数和认证
+                - 法国市场注重设计感和生活方式
+                - 西班牙市场注重性价比和实用性
+            - role: user
+              text: |
+                产品名称：{{#start.product_name#}}
+                品类：{{#start.category#}}
+                核心卖点：{{#start.selling_points#}}
+                目标平台：{{#start.platform#}}
+                价格：{{#start.price#}}
+          title: 关键词研究
+          type: llm
+        id: keywords_research
+        position:
+          x: 300
+          y: 0
+        type: llm
+      - data:
+          context:
+            enabled: false
+          model:
+            completion_params:
+              temperature: 0.6
+            mode: chat
+            name: claude-sonnet-4-20250514
+            provider: anthropic
+          prompt_template:
+            - role: system
+              text: |
+                你是Amazon/Shopify Listing优化专家，精通A9算法和买家心理。
+
+                根据产品信息和关键词研究结果，生成英文版Listing。
+
+                输出格式：
+
+                ## 英文 Listing (English - US/UK)
+
+                **Title** (≤200字符，核心关键词前置):
+                格式：Brand + Core Keyword + Key Attributes + Use Case + Differentiator
+
+                **Bullet Points** (5条，每条≤500字符):
+                - 第1条：核心功能（含主关键词）
+                - 第2条：材质/技术参数
+                - 第3条：使用场景/适用人群
+                - 第4条：差异化优势
+                - 第5条：售后保障/包装内容
+
+                **Product Description** (≤2000字符):
+                包含品牌故事、使用场景、技术参数
+
+                **Search Terms** (≤250字符，不重复标题已有的词):
+                包含同义词、拼写变体、相关场景词
+
+                要求：
+                - 自然融入关键词，不堆砌
+                - 用买家语言而非卖家语言
+                - Bullet Points以大写关键词开头
+                - 数字具体化（"saves 2 hours" 而非 "saves time"）
+            - role: user
+              text: |
+                产品信息：
+                名称：{{#start.product_name#}}
+                品类：{{#start.category#}}
+                卖点：{{#start.selling_points#}}
+                平台：{{#start.platform#}}
+                价格：{{#start.price#}}
+
+                关键词研究结果：
+                {{#keywords_research.text#}}
+          title: 英文Listing生成
+          type: llm
+        id: english_listing
+        position:
+          x: 600
+          y: 0
+        type: llm
+      - data:
+          context:
+            enabled: false
+          model:
+            completion_params:
+              temperature: 0.6
+            mode: chat
+            name: claude-sonnet-4-20250514
+            provider: anthropic
+          prompt_template:
+            - role: system
+              text: |
+                你是日本Amazon市场的Listing本地化专家，精通日本消费者的购买心理和搜索习惯。
+
+                将英文Listing本地化为日语版本。注意：
+                - 不是直译，是基于日本市场重写
+                - 日本买家重视：品质细节、使用安心感、礼品适用性、尺寸精确
+                - 标题格式：【ブランド】核心词 + 属性 + 使用场景
+                - 使用日本市场常用表达（如「高品質」「安心の○○」「プレゼントに最適」）
+                - 计量单位转换（英寸→cm、磅→g/kg）
+                - Bullet Points用「」标注重点
+
+                输出格式同英文版结构：Title + Bullet Points + Description + Search Terms
+                全部用日语输出，标注为 ## 日本語 Listing
+            - role: user
+              text: |
+                英文Listing参考：
+                {{#english_listing.text#}}
+
+                关键词研究（日语部分）：
+                {{#keywords_research.text#}}
+          title: 日语Listing生成
+          type: llm
+        id: japanese_listing
+        position:
+          x: 900
+          y: -200
+        type: llm
+      - data:
+          context:
+            enabled: false
+          model:
+            completion_params:
+              temperature: 0.6
+            mode: chat
+            name: claude-sonnet-4-20250514
+            provider: anthropic
+          prompt_template:
+            - role: system
+              text: |
+                你是德国Amazon市场的Listing本地化专家，精通德国消费者的购买决策习惯。
+
+                将英文Listing本地化为德语版本。注意：
+                - 德国买家重视：技术参数、认证标准、环保属性、精确数据
+                - 标题格式：Brand + Produkttyp + Hauptmerkmale + Anwendung
+                - 德国市场必须提及：CE认证、RoHS（如适用）、材质安全
+                - 计量单位使用公制
+                - 描述风格偏严谨专业，避免夸张营销用语
+                - 使用德语复合词（如 Geräuschunterdrückung 而非简单翻译）
+
+                输出格式同英文版结构：Title + Bullet Points + Description + Search Terms
+                全部用德语输出，标注为 ## Deutsches Listing
+            - role: user
+              text: |
+                英文Listing参考：
+                {{#english_listing.text#}}
+
+                关键词研究（德语部分）：
+                {{#keywords_research.text#}}
+          title: 德语Listing生成
+          type: llm
+        id: german_listing
+        position:
+          x: 900
+          y: -50
+        type: llm
+      - data:
+          context:
+            enabled: false
+          model:
+            completion_params:
+              temperature: 0.6
+            mode: chat
+            name: claude-sonnet-4-20250514
+            provider: anthropic
+          prompt_template:
+            - role: system
+              text: |
+                你是法国Amazon市场的Listing本地化专家，精通法国消费者的审美偏好和购买习惯。
+
+                将英文Listing本地化为法语版本。注意：
+                - 法国买家重视：设计感、生活方式、品牌故事、环保理念
+                - 标题格式：Marque + Type de produit + Caractéristiques + Usage
+                - 法语表达注重优雅和品质感
+                - 强调 "Made in" 或材质来源
+                - 适当加入生活场景描述
+                - 使用正式法语（vous），避免口语化
+
+                输出格式同英文版结构：Title + Bullet Points + Description + Search Terms
+                全部用法语输出，标注为 ## Listing Français
+            - role: user
+              text: |
+                英文Listing参考：
+                {{#english_listing.text#}}
+
+                关键词研究（法语部分）：
+                {{#keywords_research.text#}}
+          title: 法语Listing生成
+          type: llm
+        id: french_listing
+        position:
+          x: 900
+          y: 100
+        type: llm
+      - data:
+          context:
+            enabled: false
+          model:
+            completion_params:
+              temperature: 0.6
+            mode: chat
+            name: claude-sonnet-4-20250514
+            provider: anthropic
+          prompt_template:
+            - role: system
+              text: |
+                你是西班牙语市场的Listing本地化专家，覆盖西班牙和拉美（墨西哥）市场。
+
+                将英文Listing本地化为西班牙语版本。注意：
+                - 西语买家重视：性价比、实用性、家庭适用、促销信息
+                - 标题格式：Marca + Tipo de producto + Características + Beneficio
+                - 使用通用西班牙语（避免过于地域化的表达）
+                - 强调 "relación calidad-precio"（性价比）
+                - 适当加入情感化描述（家庭、分享、日常生活）
+                - 墨西哥站注意：避免西班牙本土俚语
+
+                输出格式同英文版结构：Title + Bullet Points + Description + Search Terms
+                全部用西班牙语输出，标注为 ## Listing en Español
+            - role: user
+              text: |
+                英文Listing参考：
+                {{#english_listing.text#}}
+
+                关键词研究（西班牙语部分）：
+                {{#keywords_research.text#}}
+          title: 西班牙语Listing生成
+          type: llm
+        id: spanish_listing
+        position:
+          x: 900
+          y: 250
+        type: llm
+      - data:
+          template: |
+            # 🌍 多语言Listing生成结果
+
+            ---
+
+            {{english_listing}}
+
+            ---
+
+            {{japanese_listing}}
+
+            ---
+
+            {{german_listing}}
+
+            ---
+
+            {{french_listing}}
+
+            ---
+
+            {{spanish_listing}}
+
+            ---
+
+            ## 📋 使用建议
+
+            1. 各语言版本已针对当地市场搜索习惯优化，非简单翻译
+            2. 上架前建议用Helium10/Jungle Scout验证关键词搜索量
+            3. 标题前70字符最重要（移动端可见范围）
+            4. 每个市场的Bullet Points可根据竞品分析微调顺序
+          variables:
+            - value_selector:
+                - english_listing
+                - text
+              variable: english_listing
+            - value_selector:
+                - japanese_listing
+                - text
+              variable: japanese_listing
+            - value_selector:
+                - german_listing
+                - text
+              variable: german_listing
+            - value_selector:
+                - french_listing
+                - text
+              variable: french_listing
+            - value_selector:
+                - spanish_listing
+                - text
+              variable: spanish_listing
+          title: 汇总输出
+          type: template-transform
+        id: final_output
+        position:
+          x: 1200
+          y: 0
+        type: template-transform
+      - data:
+          outputs:
+            - value_selector:
+                - final_output
+                - output
+              variable: result
+          title: 结束
+          type: end
+        id: end
+        position:
+          x: 1500
+          y: 0
+        type: end
